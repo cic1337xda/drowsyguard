@@ -1,0 +1,16 @@
+# Append to /boot/firmware/config.txt on Raspberry Pi 5
+# DrowsyGuard Pi 5 Active Cooling Curve (gentle breeze from 35C, ramps smoothly)
+[pi5]
+dtparam=fan_temp0=35000
+dtparam=fan_temp0_hyst=5000
+dtparam=fan_temp0_speed=95
+dtparam=fan_temp1=48000
+dtparam=fan_temp1_hyst=5000
+dtparam=fan_temp1_speed=155
+dtparam=fan_temp2=58000
+dtparam=fan_temp2_hyst=5000
+dtparam=fan_temp2_speed=210
+dtparam=fan_temp3=68000
+dtparam=fan_temp3_hyst=5000
+dtparam=fan_temp3_speed=255
+[all]

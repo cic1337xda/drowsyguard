@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0e14">
+  <title>DrowsyGuard AI — Wi-Fi Setup</title>
+  <meta name="description" content="Mobile-first offline Wi-Fi provisioning captive portal for DrowsyGuard AI on Raspberry Pi 5.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="alternate icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/portal-static/portal.css?v=4">
+</head>
+<body class="dark">
+  <div id="toast-box" aria-live="polite"></div>
+
+  <main class="shell">
+    <!-- TOP BAR MATCHING DROWSYGUARD STUDIO PALETTE -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none">
+            <rect width="64" height="64" rx="16" fill="#2563eb"/>
+            <path d="M12 32C17.5 22.5 24.5 18 32 18C39.5 18 46.5 22.5 52 32C46.5 41.5 39.5 46 32 46C24.5 46 17.5 41.5 12 32Z" stroke="#fff" stroke-width="3.8" stroke-linejoin="round"/>
+            <circle cx="32" cy="32" r="7.5" fill="#fff"/>
+            <circle cx="32" cy="32" r="3" fill="#0b0e14"/>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <span class="brand-name">DrowsyGuard AI</span>
+          <span class="brand-sub">Wi-Fi Setup</span>
+        </div>
+      </div>
+
+      <div class="top-right">
+        <div id="status-chip" class="status-chip">
+          <span class="dot"></span>
+          <span id="status-chip-text" class="mono">Checking</span>
+        </div>
+        <button type="button" id="theme-btn" class="theme-btn" aria-label="Toggle light or dark theme" title="Switch theme">
+          <svg id="theme-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ERROR BANNER -->
+    <div id="alert-banner" class="alert-bar hidden" role="alert">
+      <span id="alert-banner-text"></span>
+    </div>
+
+    <!-- CONNECTED STATE ROW (STA MODE ONLY) -->
+    <section id="online-section" class="section hidden">
+      <div class="section-head">
+        <span class="section-label">Current Connection</span>
+      </div>
+      <div class="grouped-box">
+        <div class="connected-row">
+          <div class="connected-meta">
+            <strong id="online-ssid">--</strong>
+            <span id="online-ip" class="mono">--</span>
+          </div>
+          <a id="open-dashboard-link" href="#" class="btn-inline">Open Studio &rarr;</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- NEARBY WI-FI LIST -->
+    <section class="section">
+      <div class="section-head">
+        <span class="section-label">Networks</span>
+        <button type="button" id="btn-scan" class="text-action">
+          <svg class="ico-spin" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"></path>
+            <polyline points="21 3 21 8 16 8"></polyline>
+          </svg>
+          <span>Rescan</span>
+        </button>
+      </div>
+      <div class="grouped-box">
+        <div id="wifi-list" class="net-list" role="listbox" aria-label="Nearby Wi-Fi networks">
+          <div class="empty-row">Scanning nearby networks...</div>
+        </div>
+      </div>
+      <p id="scan-note" class="section-foot">Select a network to autofill SSID, or enter a hidden network below.</p>
+    </section>
+
+    <!-- CREDENTIALS FORM -->
+    <section class="section" id="connect-section">
+      <div class="section-head">
+        <span class="section-label">Join Network</span>
+        <span id="sec-indicator" class="section-meta">WPA2 / Open</span>
+      </div>
+      <form id="wifi-form" autocomplete="off">
+        <div class="grouped-box form-group">
+          <label class="input-row">
+            <span class="input-lbl">SSID</span>
+            <input
+              type="text"
+              id="ssid-input"
+              placeholder="Network name"
+              maxlength="32"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              required
+            />
+          </label>
+          <div class="input-row">
+            <label for="pass-input" class="input-lbl">Password</label>
+            <input
+              type="password"
+              id="pass-input"
+              placeholder="Optional for open Wi-Fi"
+              maxlength="63"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+            />
+            <button type="button" id="btn-toggle-pass" class="eye-btn" aria-label="Toggle password visibility">Show</button>
+          </div>
+        </div>
+
+        <button type="submit" id="btn-connect" class="btn-primary">Connect &amp; Save</button>
+      </form>
+    </section>
+
+    <!-- SAVED NETWORKS -->
+    <section class="section">
+      <div class="section-head">
+        <span class="section-label">Saved Networks</span>
+        <button type="button" id="btn-retry-saved" class="text-action hidden">Reconnect Saved</button>
+      </div>
+      <div class="grouped-box">
+        <div id="saved-list" class="saved-list">
+          <div class="empty-row">Loading saved profiles...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- QUIET HARDWARE FOOTER -->
+    <footer class="hw-footer mono">
+      <span id="foot-host">pi.local</span>
+      <span>&middot;</span>
+      <span id="foot-temp">--°C</span>
+      <span>&middot;</span>
+      <span id="foot-engine">Engine :5000</span>
+    </footer>
+  </main>
+
+  <!-- CONNECTING SHEET -->
+  <div id="connecting-modal" class="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="conn-title">
+    <div class="sheet-card">
+      <div class="spinner" aria-hidden="true"></div>
+      <h2 id="conn-title">Joining <span id="conn-target-ssid">network</span></h2>
+      <p class="sheet-copy">
+        The <span class="mono">DrowsyGuard-Setup</span> hotspot will close while Raspberry Pi connects.
+      </p>
+      <div class="sheet-steps">
+        <div class="s-row active" id="st-1"><span class="s-dot"></span><span>Saving Wi-Fi credentials</span></div>
+        <div class="s-row" id="st-2"><span class="s-dot"></span><span>Switching to client mode</span></div>
+        <div class="s-row" id="st-3"><span class="s-dot"></span><span>Verifying IP connection</span></div>
+      </div>
+      <p class="sheet-note">
+        Once connected, rejoin <strong id="conn-tip-ssid">your Wi-Fi</strong> and open <strong id="conn-tip-url" class="mono">http://pi.local:5000</strong>. If the password is wrong, <span class="mono">DrowsyGuard-Setup</span> reopens automatically in ~20s.
+      </p>
+    </div>
+  </div>
+
+  <script src="/portal-static/portal.js?v=4" defer></script>
+</body>
+</html>

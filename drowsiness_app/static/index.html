@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>DrowsyGuard AI — Driver AR Telemetry Studio</title>
+  <meta name="description" content="Edge-AI driver drowsiness detection and Augmented Reality telemetry studio on Raspberry Pi 5 with 478-point facial biometrics, fatigue-debt focus scoring, 3D head-pose twin, and GPIO 26 ADAS buzzer.">
+  <meta property="og:title" content="DrowsyGuard AI — Driver AR Telemetry Studio">
+  <meta property="og:description" content="Real-time Raspberry Pi 5 Edge-AI driver fatigue monitoring with AR facial HUD and 3-tier ADAS alerts.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0b0e14">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="alternate icon" href="/favicon.ico">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js" defer></script>
+  <link rel="stylesheet" href="/static/style.css?v=3">
+</head>
+<body class="dark studio-body">
+  <div class="studio-atmosphere" aria-hidden="true"></div>
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- CALIBRATION OVERLAY -->
+  <div class="calibration-overlay" id="calOverlay" role="status" aria-live="polite">
+    <div class="calibration-box">
+      <span class="badge badge-accent">Driver Baseline Lock</span>
+      <h2 id="calText">Calibrating 0%</h2>
+      <p>Look straight ahead naturally with eyes comfortably open. DrowsyGuard is locking your personal EAR &amp; neutral head pitch baseline.</p>
+      <div class="progress-track" style="height:8px;">
+        <div id="calProgressBar" class="progress-fill" style="width:0%;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- FLOATING LIQUID-GLASS BUBBLE HEADER (NO LOGIN SCREEN)                  -->
+  <!-- ====================================================================== -->
+  <header class="floating-header">
+    <!-- Left Cluster: Brand + Live Raspberry Pi 5 & GPIO Buzzer Status -->
+    <div class="bubble-cluster">
+      <a href="/" class="brand-bubble">
+        <img src="/favicon.svg" alt="DrowsyGuard AI" class="brand-mark">
+        <span>DrowsyGuard AI</span>
+      </a>
+      <span class="bubble-divider" aria-hidden="true"></span>
+      <button type="button" id="header-buzzer-chip" class="bubble-status-chip" title="Click to test GPIO 26 buzzer">
+        <span id="header-buzzer-dot" class="status-dot online"></span>
+        <span id="header-buzzer-text">Pi 5 · GPIO26 Ready</span>
+      </button>
+    </div>
+
+    <!-- Center Icon Dock: AR Camera · Split 3D Head · 3D Twin · Analytics · Settings -->
+    <nav class="bubble-cluster" aria-label="Studio navigation">
+      <button type="button" id="nav-camera-btn" class="nav-bubble active" data-tip="AR Camera HUD" aria-label="AR Camera HUD mode">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"></path><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
+      </button>
+      <button type="button" id="nav-split-btn" class="nav-bubble" data-tip="Split 3D Head" aria-label="Split camera and 3D head twin">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="12" y1="3" x2="12" y2="21"></line></svg>
+      </button>
+      <button type="button" id="nav-twin-btn" class="nav-bubble" data-tip="3D Head Twin" aria-label="Full 3D driver head twin">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg>
+      </button>
+      <button type="button" id="nav-analytics-btn" class="nav-bubble" data-tip="Session Analytics" aria-label="Scroll to session analytics">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20v-6M6 20V10M18 20V4"></path></svg>
+      </button>
+      <button type="button" id="nav-settings-btn" class="nav-bubble" data-tip="Thresholds &amp; AR" aria-label="Open thresholds and AR settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+      </button>
+    </nav>
+
+    <!-- Right Cluster: AR Overlay Toggle · Audio Alarm · Fullscreen · Theme -->
+    <div class="bubble-cluster">
+      <button type="button" id="ar-toggle-btn" class="nav-bubble bio-active" data-tip="AR HUD: On" aria-label="Toggle AR overlay">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+      </button>
+      <button type="button" id="audio-toggle-btn" class="nav-bubble" data-tip="Browser Alarm: On" aria-label="Toggle browser audio alarm">
+        <svg id="audio-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+      </button>
+      <button type="button" id="fullscreen-btn" class="nav-bubble" data-tip="Fullscreen (F)" aria-label="Toggle browser fullscreen">
+        <svg id="fullscreen-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+      </button>
+      <button type="button" id="theme-toggle-btn" class="nav-bubble" data-tip="Switch Theme" aria-label="Switch light or dark theme">
+        <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="studio-cinema-page">
+    <!-- ==================================================================== -->
+    <!-- LAYER 1: FIXED FULL-SCREEN CAMERA + AR OVERLAY + 3D HEAD TWIN        -->
+    <!-- ==================================================================== -->
+    <div class="hero-stage-viewport">
+      <div id="hero-stage-frame" class="hero-stage-frame">
+        <!-- Fullscreen Pi Camera Feed + Real-Time HiDPI AR Canvas -->
+        <div class="camera-pane" id="cameraPane">
+          <img id="videoFeed" src="/video_feed" alt="Live Raspberry Pi 5 Driver Camera Feed" />
+          <canvas id="arOverlay"></canvas>
+          <div class="camera-vignette" aria-hidden="true"></div>
+          <div class="alert-edge-glow" id="alertEdgeGlow" aria-hidden="true"></div>
+
+          <!-- Top Center Stream Pill -->
+          <div class="pane-tag" id="streamStatus">
+            <span class="status-dot warn" id="cam-dot"></span>
+            <span id="streamStatusText">Connecting to Pi 5 Camera...</span>
+            <span class="mono" id="streamFpsTag" style="opacity:0.8;">-- FPS</span>
+            <span style="opacity:0.35;">·</span>
+            <span class="mono" id="streamTempTag" title="Raspberry Pi 5 CPU Temperature" style="opacity:0.78;">--°C</span>
+          </div>
+
+          <!-- Center Floating AR Critical Alert Banner -->
+          <div class="ar-center-alert" id="arCenterAlert" role="alert">
+            <span class="kinetic-dot danger"></span>
+            <span id="arCenterAlertText">DROWSY ALERT</span>
+          </div>
+        </div>
+
+        <!-- Real-Time 3D Driver Head & Cockpit Digital Twin -->
+        <div class="twin-pane">
+          <div id="driver-3d-stage" role="img" aria-label="Real-time 3D driver head pose digital twin"></div>
+          <div class="pane-tag">
+            <span class="kinetic-dot bio"></span>
+            <span>3D Head-Pose Twin &middot; Drag to orbit</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================================================================== -->
+    <!-- LAYER 2: 100vh FLOATING GLASS HUD BUBBLES AROUND THE LIVE AR STAGE   -->
+    <!-- ==================================================================== -->
+    <section id="studio-hud-layer" class="studio-hud-layer" aria-label="Live driver drowsiness HUD">
+      <!-- LEFT FLOATING BUBBLE COLUMN -->
+      <div class="hud-col-left">
+        <!-- Bubble 1: Driver State Hero + Radial Focus Score Ring + Interval Presets -->
+        <div class="hud-bubble" id="statusCard">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span class="metric-label">Driver Focus</span>
+            <span id="alertLevelBadge" class="badge badge-bio">Optimal</span>
+          </div>
+
+          <div>
+            <div class="driver-state-hero waiting" id="driverStateLabel">--</div>
+            <div id="alertMessage" style="font-size:12.5px; color:var(--ink-2); margin-top:4px; min-height:34px;">Connecting to Pi 5 telemetry stream...</div>
+          </div>
+
+          <div class="chrono-row">
+            <div class="timer-ring-wrap">
+              <svg class="timer-svg" viewBox="0 0 120 120">
+                <circle class="timer-bg" cx="60" cy="60" r="52"></circle>
+                <circle class="timer-fill" id="safetyRingFill" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="0"></circle>
+              </svg>
+              <div class="timer-center">
+                <span class="timer-time mono" id="ringCenterVal">100</span>
+                <span class="timer-caption" id="ringCenterCaption">Focus</span>
+              </div>
+            </div>
+
+            <div class="chrono-meta">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                <span class="metric-label">Next Eval</span>
+                <span id="hudIntervalCountdown" class="badge badge-accent mono">30s</span>
+              </div>
+              <div class="progress-track" style="height:5px; margin:2px 0 4px;">
+                <div id="hudIntervalBar" class="progress-fill" style="width:0%;"></div>
+              </div>
+              <div style="font-size:11.5px; color:var(--ink-2); display:flex; justify-content:space-between;">
+                <span>PERCLOS / Droopy</span>
+                <strong class="mono"><span id="hudPerclos">0.0%</span> <span style="color:var(--ink-3);">/</span> <span id="hudDroopyPct" style="color:var(--warn);">0.0%</span></strong>
+              </div>
+              <div class="metric-sub" id="hudHeadSummary">Yaw 0° · Roll 0°</div>
+            </div>
+          </div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:2px;">
+            <span class="metric-sub" style="font-weight:600;">Eval Window</span>
+            <div class="segmented-control preset-grid-3" style="width:168px;" role="group" aria-label="Focus evaluation interval">
+              <button type="button" class="segmented-option" data-interval="15">15s</button>
+              <button type="button" class="segmented-option active" data-interval="30">30s</button>
+              <button type="button" class="segmented-option" data-interval="60">60s</button>
+            </div>
+          </div>
+
+          <div class="window-stat-strip" aria-label="Current evaluation window breakdown">
+            <div class="window-stat-cell">
+              <span class="ws-lbl">Eye Open</span>
+              <strong id="winEyeOpen" class="mono" style="color:var(--bio);">100%</strong>
+            </div>
+            <div class="window-stat-cell">
+              <span class="ws-lbl">Yawns</span>
+              <strong id="winYawns" class="mono" style="color:var(--warn);">0</strong>
+            </div>
+            <div class="window-stat-cell">
+              <span class="ws-lbl">Nods</span>
+              <strong id="winNods" class="mono" style="color:var(--accent);">0</strong>
+            </div>
+            <div class="window-stat-cell">
+              <span class="ws-lbl">Shut</span>
+              <strong id="winShut" class="mono" style="color:var(--danger);">0</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bubble 2: Session Safety Health & Quick Actions -->
+        <div class="hud-bubble">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span class="metric-label">Trip Telemetry</span>
+            <span id="hudSessionDuration" class="badge mono">00:00</span>
+          </div>
+
+          <div class="stat-pair-grid">
+            <div class="stat-mini-box">
+              <span class="metric-sub">Blinks / Yawns</span>
+              <span class="stat-mini-val mono"><span id="hudBlinkCount" style="color:var(--accent);">0</span> <span style="font-size:13px; color:var(--ink-3);">/</span> <span id="hudYawnCount" style="color:var(--warn);">0</span></span>
+            </div>
+            <div class="stat-mini-box">
+              <span class="metric-sub">Drowsy Alerts</span>
+              <span id="hudAlertCount" class="stat-mini-val mono" style="color:var(--danger);">0</span>
+            </div>
+          </div>
+
+          <div class="bubble-btn-grid">
+            <button type="button" class="bubble-pill-btn primary" id="btn-calibrate">Calibrate</button>
+            <button type="button" class="bubble-pill-btn" id="btn-mirror">Mirror Cam</button>
+            <button type="button" class="bubble-pill-btn" id="btn-test-buzzer">Test Buzzer</button>
+            <button type="button" class="bubble-pill-btn bio" id="demo-toggle-btn">Demo Mode</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT FLOATING BUBBLE COLUMN -->
+      <div class="hud-col-right">
+        <!-- Bubble 3: Real-Time Eye Aspect Ratio (EAR) Oscilloscope -->
+        <div class="hud-bubble">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span class="metric-label" style="color:var(--ink);">Eye Closure Trace (EAR)</span>
+            <span id="oscEarBadge" class="badge badge-bio mono">0.000</span>
+          </div>
+          <canvas id="ear-oscilloscope" width="320" height="106" role="img" aria-label="Real-time EAR waveform"></canvas>
+          <div id="metricPill" class="metric-sub mono" style="text-align:center;">L: 0.000 · R: 0.000 · Thresh &lt;0.22</div>
+        </div>
+
+        <!-- Bubble 4: Biometric Breakdown (EAR / MAR / Head Pitch) + GPIO Buzzer Switch -->
+        <div class="hud-bubble">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span class="metric-label" style="color:var(--ink);">Facial Biometrics</span>
+            <span id="buzzerBadge" class="badge badge-bio">Buzzer Armed</span>
+          </div>
+
+          <div class="bio-meter-list">
+            <div class="bio-meter-row">
+              <div class="bio-meter-head">
+                <span>Eye Openness (EAR)</span>
+                <strong id="bioEarText" class="mono">0.000</strong>
+              </div>
+              <div class="progress-track"><div id="bioEarBar" class="progress-fill bio" style="width:0%;"></div></div>
+            </div>
+
+            <div class="bio-meter-row">
+              <div class="bio-meter-head">
+                <span>Mouth Yawn (MAR)</span>
+                <strong id="bioMarText" class="mono">0.000</strong>
+              </div>
+              <div class="progress-track"><div id="bioMarBar" class="progress-fill" style="width:0%;"></div></div>
+            </div>
+
+            <div class="bio-meter-row">
+              <div class="bio-meter-head">
+                <span>Head Nod Pitch</span>
+                <strong id="bioPitchText" class="mono">0.0°</strong>
+              </div>
+              <div class="progress-track"><div id="bioPitchBar" class="progress-fill" style="width:0%;"></div></div>
+            </div>
+          </div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; padding-top:8px; border-top:1px solid var(--line);">
+            <span style="font-size:12px; color:var(--ink-2); font-weight:600;">GPIO 26 Physical Buzzer</span>
+            <label class="toggle-switch" title="Arm or mute physical GPIO buzzer">
+              <input type="checkbox" id="quick-buzzer-toggle" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM FLOATING DOCK -->
+      <div class="studio-bottom-dock">
+        <div class="floating-pill-bar">
+          <button type="button" id="dock-camera-btn" class="bubble-pill-btn active">AR Camera HUD</button>
+          <button type="button" id="dock-split-btn" class="bubble-pill-btn">Split 3D Head</button>
+          <button type="button" id="dock-twin-btn" class="bubble-pill-btn">3D Head Only</button>
+          <button type="button" id="dock-clean-hud-btn" class="bubble-pill-btn">Clean Cinema</button>
+          <button type="button" id="reset-3d-btn" class="bubble-pill-btn" style="display:none;">Reset 3D Angle</button>
+        </div>
+
+        <button type="button" id="scroll-to-analytics-btn" class="scroll-cue-btn">
+          <span>Session Analytics</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- LAYER 3: RISING GLASS SESSION ANALYTICS SHEET                        -->
+    <!-- ==================================================================== -->
+    <main id="analytics-sheet" class="analytics-sheet-wrap">
+      <div class="sheet-glass-shell">
+        <!-- Compact Live Mini Bar -->
+        <div class="sheet-mini-bar">
+          <div class="sheet-mini-metrics">
+            <span style="display:inline-flex; align-items:center; gap:7px;">
+              <span id="miniStateDot" class="kinetic-dot bio"></span>
+              <strong id="miniState">ALERT</strong>
+            </span>
+            <span>Focus <strong id="miniScore" class="mono" style="color:var(--bio);">100/100</strong></span>
+            <span>Window <strong id="miniWindow" class="mono">30s</strong></span>
+            <span>EAR <strong id="miniEar" class="mono">0.000</strong></span>
+            <span>MAR <strong id="miniMar" class="mono">0.000</strong></span>
+            <span>Pitch <strong id="miniPitch" class="mono">0.0°</strong></span>
+            <span>FPS <strong id="miniFps" class="mono">0.0</strong></span>
+            <span>Pi <strong id="miniTemp" class="mono">--°C</strong></span>
+          </div>
+
+          <button type="button" id="scroll-to-top-btn" class="btn btn-sm">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
+            <span>Expand Live AR HUD</span>
+          </button>
+        </div>
+
+        <!-- 4 KPI Summary Cards -->
+        <section class="kpi-grid-4" aria-label="Session summary metrics">
+          <div class="surface-card">
+            <span class="kpi-label">Live Focus Score</span>
+            <div id="kpi-score" class="kpi-value mono" style="color:var(--bio);">100<span style="font-size:15px; color:var(--ink-3);">/100</span></div>
+          </div>
+          <div class="surface-card">
+            <span class="kpi-label">Interval Avg Focus</span>
+            <div id="kpi-avg-focus" class="kpi-value mono" style="color:var(--accent);">100<span style="font-size:15px; color:var(--ink-3);">/100</span></div>
+          </div>
+          <div class="surface-card">
+            <span class="kpi-label">Drowsiness Alerts</span>
+            <div id="kpi-alerts" class="kpi-value mono" style="color:var(--danger);">0</div>
+          </div>
+          <div class="surface-card">
+            <span class="kpi-label">Yawns / Nods &middot; Blinks</span>
+            <div class="kpi-value mono"><span id="kpi-yawns" style="color:var(--warn);">0</span><span style="font-size:15px; color:var(--ink-3);">/</span><span id="kpi-nods" style="color:var(--accent);">0</span> <span style="font-size:14px; color:var(--ink-3);">(<span id="kpi-blinks">0</span>b · <span id="kpi-duration">00:00</span>)</span></div>
+          </div>
+        </section>
+
+        <!-- Interval Focus Score History Chart (Every 15s / 30s / 60s) -->
+        <section class="surface-card chart-card" aria-label="Interval focus score history chart">
+          <div class="chart-header">
+            <div>
+              <h2 style="font-size:15px;">Interval Focus Quality History (100 = Optimal Focus)</h2>
+              <span class="metric-sub">Continuous fatigue-debt model: Droopy Eyes (Kuyu) · PERCLOS · Progressive Yawns · Head Nods · Gradual Recovery</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span id="interval-count-badge" class="badge badge-accent mono">0 intervals</span>
+              <button type="button" id="export-intervals-csv-btn" class="btn btn-bio btn-sm">Export Scores CSV</button>
+            </div>
+          </div>
+          <canvas id="focus-interval-chart" width="1120" height="210" role="img" aria-label="Periodic interval focus score history graph"></canvas>
+        </section>
+
+        <!-- Real-Time EAR Timeline + Distribution -->
+        <section class="analytics-charts-grid" aria-label="Driver telemetry charts">
+          <div class="surface-card chart-card">
+            <div class="chart-header">
+              <div>
+                <h2 style="font-size:15px;">Real-Time Eye Alertness Timeline (EAR)</h2>
+                <span class="metric-sub">Rolling EAR curve with drowsiness threshold marker</span>
+              </div>
+              <span class="badge badge-bio">Live Pi 5 Stream</span>
+            </div>
+            <canvas id="session-timeline-chart" width="640" height="190" role="img" aria-label="Session EAR timeline chart"></canvas>
+          </div>
+
+          <div class="surface-card chart-card">
+            <div class="chart-header">
+              <div>
+                <h2 style="font-size:15px;">Alertness Distribution</h2>
+                <span class="metric-sub">Share of monitored driving frames</span>
+              </div>
+            </div>
+
+            <div class="breakdown-bars">
+              <div class="bio-meter-row">
+                <div class="bio-meter-head">
+                  <span>Optimal Focus</span>
+                  <strong id="dist-alert-pct" class="mono">100%</strong>
+                </div>
+                <div class="progress-track" style="height:8px;"><div id="dist-alert-bar" class="progress-fill bio" style="width:100%;"></div></div>
+              </div>
+
+              <div class="bio-meter-row">
+                <div class="bio-meter-head">
+                  <span>Fatigue Watch / Early Cue</span>
+                  <strong id="dist-warn-pct" class="mono">0%</strong>
+                </div>
+                <div class="progress-track" style="height:8px;"><div id="dist-warn-bar" class="progress-fill warn" style="width:0%;"></div></div>
+              </div>
+
+              <div class="bio-meter-row">
+                <div class="bio-meter-head">
+                  <span>Critical Drowsy / Yawn / Nod</span>
+                  <strong id="dist-drowsy-pct" class="mono">0%</strong>
+                </div>
+                <div class="progress-track" style="height:8px;"><div id="dist-drowsy-bar" class="progress-fill danger" style="width:0%;"></div></div>
+              </div>
+            </div>
+
+            <div style="display:flex; gap:8px; margin-top:auto; padding-top:8px; flex-wrap:wrap;">
+              <button type="button" id="export-csv-btn" class="btn btn-primary btn-sm" style="flex:1;">Export Events CSV</button>
+              <button type="button" id="reset-session-btn" class="btn btn-sm">Reset Session</button>
+              <button type="button" id="clear-log-btn" class="btn btn-sm">Clear Log</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Interval Evaluation Log Table -->
+        <section class="surface-card table-card" aria-label="Periodic focus evaluation log">
+          <div class="table-toolbar">
+            <div>
+              <h2 style="font-size:15px;">Periodic Focus Evaluation Log</h2>
+              <span class="metric-sub">Recorded automatically every evaluation window (15s / 30s / 60s)</span>
+            </div>
+            <span id="interval-table-badge" class="badge badge-bio mono">30s Window</span>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Time</th>
+                  <th>Window</th>
+                  <th>Focus Score</th>
+                  <th>Grade</th>
+                  <th>Avg Eye Open (EAR)</th>
+                  <th>Kuyu / PERCLOS</th>
+                  <th>Yawns</th>
+                  <th>Nods</th>
+                  <th>Eye Shut</th>
+                </tr>
+              </thead>
+              <tbody id="interval-log-tbody">
+                <tr>
+                  <td colspan="10" style="text-align:center; padding:24px; color:var(--ink-3);">First focus evaluation will appear once the current 30s interval finishes...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Session Event Log Table -->
+        <section class="surface-card table-card" aria-label="Driver alert event log">
+          <div class="table-toolbar">
+            <h2 style="font-size:15px;">Live Safety Event Log</h2>
+            <span id="event-count-badge" class="badge mono">0 events</span>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Event</th>
+                  <th>Severity</th>
+                  <th>Telemetry Snapshot</th>
+                </tr>
+              </thead>
+              <tbody id="event-log-tbody">
+                <tr>
+                  <td colspan="4" style="text-align:center; padding:24px; color:var(--ink-3);">Monitoring active — no drowsiness events logged yet.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <footer style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; font-size:12px; color:var(--ink-3); padding-top:4px;">
+          <span>DrowsyGuard AI &middot; Raspberry Pi 5 Edge Vision</span>
+          <span class="mono">MediaPipe 478-pt Face Landmarker · GPIO 26 Alert</span>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- FLOATING THRESHOLDS, BUZZER & AR HUD SETTINGS MODAL                    -->
+  <!-- ====================================================================== -->
+  <div id="settings-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="modal-card-wide">
+      <div class="modal-head">
+        <div class="modal-title-row">
+          <span class="modal-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          </span>
+          <h2 id="settings-modal-title" class="modal-title">Detection Thresholds &amp; AR Studio</h2>
+        </div>
+        <button type="button" id="close-settings-modal" class="icon-btn" aria-label="Close settings">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <div class="settings-modal-grid">
+        <!-- Left: Live Threshold Tuning (Applies immediately to Pi 5) -->
+        <div class="settings-subcard">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <h3 style="font-size:14px;">Detection Thresholds (Live)</h3>
+          </div>
+          <div class="segmented-control preset-grid-3" role="group" aria-label="Detection sensitivity presets">
+            <button type="button" class="segmented-option" data-preset="strict">Strict</button>
+            <button type="button" class="segmented-option active" data-preset="balanced">Balanced</button>
+            <button type="button" class="segmented-option" data-preset="relaxed">Relaxed</button>
+          </div>
+          <div class="slider-field">
+            <div class="slider-head"><span>EAR Closed Threshold</span><strong id="val-ear-thresh">0.22</strong></div>
+            <input type="range" id="cfg-ear-thresh" class="range-slider" min="0.14" max="0.32" step="0.01" value="0.22">
+          </div>
+          <div class="slider-field">
+            <div class="slider-head"><span>Eye Closure Trigger</span><strong id="val-eye-sec">1.5s</strong></div>
+            <input type="range" id="cfg-eye-sec" class="range-slider" min="0.5" max="3.5" step="0.1" value="1.5">
+          </div>
+          <div class="slider-field">
+            <div class="slider-head"><span>MAR Yawn Threshold</span><strong id="val-mar-thresh">0.42</strong></div>
+            <input type="range" id="cfg-mar-thresh" class="range-slider" min="0.25" max="0.75" step="0.01" value="0.42">
+          </div>
+          <div class="slider-field">
+            <div class="slider-head"><span>Yawn Hold Trigger</span><strong id="val-yawn-sec">0.9s</strong></div>
+            <input type="range" id="cfg-yawn-sec" class="range-slider" min="0.4" max="3.0" step="0.1" value="0.9">
+          </div>
+          <div class="slider-field">
+            <div class="slider-head"><span>Head Nod Pitch Threshold</span><strong id="val-pitch-thresh">10°</strong></div>
+            <input type="range" id="cfg-pitch-thresh" class="range-slider" min="5" max="30" step="1" value="10">
+          </div>
+          <div class="slider-field">
+            <div class="slider-head"><span>Head Nod Hold Trigger</span><strong id="val-nod-sec">1.1s</strong></div>
+            <input type="range" id="cfg-nod-sec" class="range-slider" min="0.4" max="3.0" step="0.1" value="1.1">
+          </div>
+          <div class="slider-field">
+            <div class="slider-head"><span>Combo Fatigue Buzzer (&lt; Focus)</span><strong id="val-focus-buzz">55</strong></div>
+            <input type="range" id="cfg-focus-buzz" class="range-slider" min="25" max="80" step="5" value="55">
+          </div>
+          <button type="button" id="save-thresholds-btn" class="btn btn-primary btn-sm" style="width:100%;">Apply Live to Raspberry Pi</button>
+        </div>
+
+        <!-- Right: AR Layers, Appearance & Hardware -->
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div class="settings-subcard">
+            <h3 style="font-size:14px;">AR HUD Layers</h3>
+            <div class="ar-toggle-row">
+              <span>Target-Lock Face Brackets</span>
+              <label class="toggle-switch"><input type="checkbox" id="ar-opt-brackets" checked><span class="toggle-slider"></span></label>
+            </div>
+            <div class="ar-toggle-row">
+              <span>Eye, Iris &amp; Lip Contours</span>
+              <label class="toggle-switch"><input type="checkbox" id="ar-opt-mesh" checked><span class="toggle-slider"></span></label>
+            </div>
+            <div class="ar-toggle-row">
+              <span>3D Head-Pose Axis Vector</span>
+              <label class="toggle-switch"><input type="checkbox" id="ar-opt-axes" checked><span class="toggle-slider"></span></label>
+            </div>
+            <div class="ar-toggle-row">
+              <span>Floating Biometric Callouts</span>
+              <label class="toggle-switch"><input type="checkbox" id="ar-opt-callouts" checked><span class="toggle-slider"></span></label>
+            </div>
+            <div class="ar-toggle-row">
+              <span>AR Focus Score Bubble</span>
+              <label class="toggle-switch"><input type="checkbox" id="ar-opt-score-bubble" checked><span class="toggle-slider"></span></label>
+            </div>
+          </div>
+
+          <div class="settings-subcard">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+              <h3 style="font-size:14px;">Appearance</h3>
+              <div class="segmented-control" role="group" aria-label="Theme selection">
+                <button type="button" id="btn-theme-light" class="segmented-option">Light</button>
+                <button type="button" id="btn-theme-dark" class="segmented-option active">Dark</button>
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding-top:8px; border-top:1px solid var(--line);">
+              <div>
+                <h3 style="font-size:13.5px;">Camera Rotation</h3>
+                <span class="metric-sub">Saved across reboots</span>
+              </div>
+              <div class="segmented-control" role="group" aria-label="Camera rotation angle">
+                <button type="button" class="segmented-option" data-rot="0">0°</button>
+                <button type="button" class="segmented-option" data-rot="90">90°</button>
+                <button type="button" class="segmented-option active" data-rot="180">180°</button>
+                <button type="button" class="segmented-option" data-rot="270">270°</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-subcard">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+              <div>
+                <h3 style="font-size:14px;">Raspberry Pi GPIO 26 Buzzer</h3>
+                <span class="metric-sub" id="modal-buzzer-sub">Hardware status syncing...</span>
+              </div>
+              <button type="button" id="modal-test-buzzer-btn" class="btn btn-bio btn-sm">Test Pulse</button>
+            </div>
+          </div>
+
+          <div class="settings-subcard">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+              <div>
+                <h3 style="font-size:14px;">Wi-Fi Setup Portal</h3>
+                <span class="metric-sub">Switch Wi-Fi or manage saved networks (auto AP 192.168.4.1 on disconnect)</span>
+              </div>
+              <a id="modal-wifi-portal-link" href="/wifi" target="_blank" class="btn btn-primary btn-sm">Wi-Fi Setup</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/driver-3d.js?v=2" defer></script>
+  <script src="/static/studio.js?v=11" defer></script>
+</body>
+</html>

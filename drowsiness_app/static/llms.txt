@@ -1,0 +1,18 @@
+# DrowsyGuard AI — Driver Drowsiness AR Telemetry Studio
+
+> Standalone Raspberry Pi 5 edge computer-vision driver monitoring system with 478-point MediaPipe facial biometrics, continuous fatigue-debt focus scoring, 3D head-pose digital twin, GPIO 26 3-tier ADAS buzzer alerts, and mobile Wi-Fi captive portal.
+
+## Endpoints (Port 5000)
+- `GET /` — Fullscreen AR Telemetry Studio UI
+- `GET /video_feed` — Clean 1280x720 MJPEG video stream
+- `GET /api/stream` — Server-Sent Events (SSE) real-time telemetry stream
+- `GET /api/telemetry` — Latest JSON telemetry snapshot
+- `GET /api/health` — Service health & Malaysia timezone (Asia/Kuala_Lumpur) status
+- `GET / POST /api/config` — Live threshold, interval, rotation, and buzzer settings
+- `POST /api/calibrate` — 3-second personal EAR & head-pitch calibration
+- `POST /api/buzzer/test` — Trigger 350ms GPIO 26 piezo buzzer test pulse
+- `POST /api/session/reset` — Reset trip counters and periodic evaluation history
+
+## Wi-Fi Provisioning Portal (Port 80)
+- `GET /wifi` — Offline-first mobile Wi-Fi manager & captive portal (AP fallback: `DrowsyGuard-Setup` @ `192.168.4.1`)
+- `GET /api/health` — Wi-Fi watchdog health status

@@ -1,0 +1,46 @@
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv/
+.python-version
+
+# Pre-Production, Test Scripts, Backups & Sockets
+Pre-production Code/
+test_*.py
+cv2_test.jpg
+*.bak
+*.sock
+.lgd-nfy*
+
+# Model Binaries (Downloaded during setup)
+*.task
+
+# Database & Persistent Storage
+*.db
+*.sqlite
+*.sqlite3
+
+# Environment Variables & Secrets (Keep .env.example)
+.env
+.env.local
+.env.*.local
+
+# Session Logs & Work Artifacts
+agysession.txt
+ocsession.txt
+settings.json
+*.log
+
+# IDE & OS Artifacts
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~
